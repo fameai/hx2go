@@ -34,7 +34,10 @@ class FileInput extends haxe.io.Input {
     }
 
     public override function readBytes(s: haxe.io.Bytes, p: Int, l: Int): Int {
-        var t = __f.read(Slice.fromArray(s.getData())).tuple();
+        if (p < 0 || l < 0 || p + l > s.length) {
+            throw haxe.io.Error.OutsideBounds;
+        }
+        var t = __f.read(Slice.fromArray(s.getData()).slice(p, p + l)).tuple();
         if (t.error != null) {
             if (t.error.error() == "EOF") {
                 __eof = true;
@@ -42,6 +45,11 @@ class FileInput extends haxe.io.Input {
             }
 
             throw haxe.io.Error.Custom(t.error);
+        }
+
+        if (t.result == 0) {
+            __eof = true;
+            throw new haxe.io.Eof();
         }
 
         return t.result;
