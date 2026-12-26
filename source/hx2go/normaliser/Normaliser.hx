@@ -55,6 +55,7 @@ class Normaliser {
     public function ensureShift(expr: HxbTypedExpr, left: HxbTypedExpr, right: HxbTypedExpr, op: HxbBinop, scope: Scope, ancestor: Null<Ancestor>): Void {
         left.expr = switch left.expr {
             case TLocal(_): left.expr;
+            case _ if (runsLater(expr, ancestor) && !Semantics.isConstant(left)): left.expr;
             case _: scope.temp(expr, ExprCopy.copy(left), this, scope, ancestor).expr;
         }
 
@@ -102,6 +103,14 @@ class Normaliser {
             case TConst(TInt(_)): true;
             case TParenthesis(inner) | TCast(inner, _): isLiteralInt(inner);
             case _: false;
+        }
+    }
+
+    private function runsLater(e: HxbTypedExpr, ancestor: Null<Ancestor>): Bool {
+        return ancestor != null && switch ancestor.node.expr {
+            case TBinop(OpBoolAnd | OpBoolOr, _, right) if (right == e): true;
+            case TWhile(econd, _, _): econd == e;
+            case _: runsLater(ancestor.node, ancestor.up);
         }
     }
 

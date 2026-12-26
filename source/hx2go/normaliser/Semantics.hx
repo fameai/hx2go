@@ -165,6 +165,7 @@ class Semantics {
             case TConst(_): true;
             case TParenthesis(e1) | TMeta(_, e1) | TCast(e1, _): isConstant(e1);
             case TUnop(OpNeg | OpNegBits, _, e1): isConstant(e1);
+            case TBinop(_, a, b): isConstant(a) && isConstant(b);
             case _: false;
         }
     }
